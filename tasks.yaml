@@ -1,0 +1,42 @@
+- id: MDS-0
+  type: specific
+  difficulty: [1,1,1]
+  params:
+    cards: 
+    - {color: pink, value: 7}
+    - {color: green, value: 5}
+
+- id: MDS-00
+  type: specific
+  difficulty: [1,1,1]
+  params:
+    cards: 
+    - {color: blue, value: 2}
+
+- id: MDS-000
+  type: specific
+  difficulty: [1,1,1]
+  params:
+    cards: 
+    - {color: yellow, value: 7}
+
+- id: MDS-0000
+  type: specific
+  difficulty: [1,1,1]
+  params:
+    cards: 
+    - {color: blue, value: 9}
+
+- id: MDS-0000
+  type: specific
+  difficulty: [1,1,1]
+  params:
+    cards: 
+    - {color: pink, value: 3}
+
+# - id: MDS-000
+#   type: specific
+#   difficulty: [1,1,1]
+#   params:
+#     cards: 
+#     - {color: pink, value: 7}
