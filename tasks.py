@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from constants import DeckSchema
 from state import State
+from utils import TrickEngine
 
 class MissionTask(ABC):
     def __init__(self, id, difficulty, **kwargs):
@@ -45,8 +46,41 @@ class SpecificRule:
         self.mapping = logic_map
         self.owner_id = owner_id
 
-    def check_viability():
-        pass
+    def check_viability(self, state, trick_cards, trick_mask, leader_id, player_count, init_hands, total_mask):
+        owner_hand = init_hands[self.owner_id] & ~total_mask
+        targets_in_trick = [c for c in trick_cards if c in self.mapping]
+
+        if not targets_in_trick:
+            return True
+        
+        trick_len = len(trick_cards)
+        lead_card = trick_cards[0]
+
+        winning_card = TrickEngine.get_winning_card(trick_mask, lead_card)
+        rel_winning_idx = trick_cards.index(winning_card)
+        winning_id = (leader_id + rel_winning_idx) % player_count
+
+        for target_card in targets_in_trick:
+            if winning_id == self.owner_id:
+                continue
+
+            owner_offset = (self.owner_id - leader_id) % player_count
+            if owner_offset < trick_len:
+                return False
+            
+            lead_mask = TrickEngine.get_suit_mask(lead_card)
+            winnable_mask = ~((1 << (winning_card + 1)) -1)
+
+            if owner_hand & lead_mask:
+                valid_winners = owner_hand & lead_mask & winnable_mask
+            else:
+                valid_winners = owner_hand & (lead_mask | TrickEngine.SUBMARINE_MASK) & winnable_mask
+
+            if valid_winners == 0:
+                return False
+        
+        return True
+
 
     def apply(self, state, trick_summary):
         owner_won = (trick_summary.winner == self.owner_id)

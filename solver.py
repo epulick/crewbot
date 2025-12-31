@@ -1,6 +1,6 @@
 import yaml
-from utils import SolverTracer,random_deck_deal,get_deal_order
-from mechanics import TaskManager, TrickEngine, TrickSummary
+from utils import SolverTracer,random_deck_deal,get_deal_order,TrickEngine
+from mechanics import TaskManager, TrickSummary
 from state import State
 
 class GameManager():
@@ -59,7 +59,7 @@ class GameManager():
             self.tracer.final_summary()
         return is_possible
 
-    def solve(self, state, current_trick=()):
+    def solve(self, state, current_trick=(), current_trick_mask = 0):
 
         if self.tracer:
             self.tracer.report_progress(state)
@@ -75,7 +75,7 @@ class GameManager():
                 if self.tracer:
                     self.tracer.memo_hits += 1
                     self.tracer.log_cache_hit(state,cached_result)
-                return self.memo[state_bits]
+                return cached_result
             if played_count == 40:
                 success = (state_bits & self.task_mgr.goal_mask) == self.task_mgr.goal_mask
                 return success
@@ -92,28 +92,42 @@ class GameManager():
 
         for card_id in moves:
             updated_trick = current_trick + (card_id,)
-
+            updated_trick_mask = current_trick_mask | (1 << card_id)
+            
+            total_mask = state.played_mask
             if len(updated_trick) == self.player_count:
                 winner_id, _ = TrickEngine.determine_winner(updated_trick, leader_id)
-                trick_mask = sum(1 << c for c in updated_trick)
-
                 if self.debug:
                     self.tracer.log_resolution(winner_id, updated_trick, state)
 
-                next_state = self.apply_tasks(state, updated_trick, winner_id, trick_mask)
+                next_state = self.apply_tasks(state, updated_trick, winner_id, updated_trick_mask)
                 
                 if self.solve(next_state,()):
                     # if current_trick_card_count == 0:
                     self.memo[state.data] = True
                     return True
-                
             else:
-                if self.solve(state, updated_trick):
+                if len(updated_trick) > 1:
+                    total_mask = state.played_mask | updated_trick_mask
+                    viable = self.viability_tasks(state, updated_trick, updated_trick_mask,
+                                                  leader_id, total_mask) 
+                    if not viable:
+                        if self.tracer:
+                            self.tracer.prunes += 1
+                        continue
+                if self.solve(state, updated_trick, updated_trick_mask):
                     return True
                 
         if current_trick_card_count == 0:
             self.memo[state.data] = False
         return False
+
+    def viability_tasks(self, state, trick_cards, trick_mask,leader_id, total_mask):
+        for rule in self.task_mgr.compiled_rules:
+            if not rule.check_viability(state, trick_cards, trick_mask,leader_id,
+                                             self.player_count,self.init_hands, total_mask):
+                return False
+        return True
 
     def get_legal_moves(self, state, player_id, current_trick):
         played_mask = state.data & 0xFFFFFFFFFF

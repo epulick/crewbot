@@ -17,6 +17,10 @@ class State:
     @property
     def is_failed(self):
         return bool(self.data & (1 << 43))
+    
+    @property
+    def played_mask(self):
+        return self.data & 0xFFFFFFFFFF
 
     def update_after_trick(self, winner_id, trick_mask, task_updates, failed=False):
         new_data = self.data & ~((0x7 << 40) | (1 << 43))

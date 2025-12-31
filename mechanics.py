@@ -68,36 +68,3 @@ class TaskManager:
         
         self.compiled_rules = compiled_rules
         self.goal_mask = goal_mask
-
-class TrickEngine:
-    SUBMARINE_MASK = 0xF << 36
-    SUIT_MASKS = [0x1FF << (i*9) for i in range(4)]
-
-    @staticmethod
-    def determine_winner(trick_cards, leader_id):
-        lead_card = trick_cards[0]
-        
-        if lead_card >= 36:
-            filter = TrickEngine.SUBMARINE_MASK
-        else:
-            filter = TrickEngine.SUIT_MASKS[lead_card//9]|TrickEngine.SUBMARINE_MASK
-
-        best_val = -1
-        winner_idx = 0
-
-        for i, card_id in enumerate(trick_cards):
-            if (1 << card_id) & filter:
-                if card_id > best_val:
-                    best_val = card_id
-                    winner_idx = i
-
-        winner_id = (leader_id + winner_idx) % len(trick_cards)
-        return winner_id, best_val
-    
-    @staticmethod
-    def get_suit_mask(lead_card):
-        if lead_card >= 36:
-            return TrickEngine.SUBMARINE_MASK
-        else:
-            idx = lead_card // 9
-            return TrickEngine.SUIT_MASKS[idx]
